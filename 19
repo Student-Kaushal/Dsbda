@@ -1,0 +1,59 @@
+import requests
+from bs4 import BeautifulSoup
+import json
+
+url = 'https://www.amazon.in/boAt-Airdopes-Alpha-Wireless-Earbuds/dp/B0C3ZYFZ77/'
+
+# ✅ FIX 1: Browser jaisa headers add karo
+headers = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+                  'AppleWebKit/537.36 (KHTML, like Gecko) '
+                  'Chrome/124.0.0.0 Safari/537.36',
+    'Accept-Language': 'en-US,en;q=0.9',
+    'Accept-Encoding': 'gzip, deflate, br',
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'Connection': 'keep-alive',
+}
+
+response = requests.get(url, headers=headers)
+
+# ✅ FIX 2: Response status check karo
+print(f"Status Code: {response.status_code}")
+
+if response.status_code == 200:
+    soup = BeautifulSoup(response.content, 'html.parser')
+
+    # ✅ FIX 3: Product title check karo (page sahi load hua ya nahi)
+    title = soup.find('span', {'id': 'productTitle'})
+    print(f"Product: {title.get_text().strip() if title else 'Title nahi mila - block ho gaya'}")
+
+    # Overall rating
+    rating = soup.find('span', {'class': 'a-icon-alt'})
+    print(f"Overall Rating: {rating.get_text().strip() if rating else 'Rating nahi mili'}")
+
+    # ✅ FIX 4: Reviews static HTML mein hain to yahan milenge
+    reviews = soup.find_all('div', {'data-hook': 'review'})
+    print(f"\nTotal reviews found: {len(reviews)}")
+
+    for review in reviews[:5]:  # Pehle 5 reviews
+        name = review.find('span', {'class': 'a-profile-name'})
+        rating_tag = review.find('i', {'data-hook': 'review-star-rating'})
+        body = review.find('span', {'data-hook': 'review-body'})
+
+        print(f"\n👤 Name   : {name.get_text() if name else 'N/A'}")
+        print(f"⭐ Rating : {rating_tag.get_text().strip() if rating_tag else 'N/A'}")
+        print(f"💬 Review : {body.get_text().strip()[:200] if body else 'N/A'}")
+        print("-" * 60)
+else:
+    print("❌ Amazon ne block kar diya. Try karo Selenium ya ScraperAPI.")
+
+[12/05, 3:35 pm] Kaushal Shinde: pip install selenium webdriver-manager
+[12/05, 3:35 pm] Kaushal Shinde: from selenium import webdriver
+from selenium.webdriver.chrome.service import Service
+from webdriver_manager.chrome import ChromeDriverManager
+
+driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()))
+driver.get("https://www.amazon.in/boAt-Airdopes-Alpha-Wireless-Earbuds/dp/B0C3ZYFZ77/")
+
+html = driver.page_source  # Ab poora page milega
+driver.quit()
